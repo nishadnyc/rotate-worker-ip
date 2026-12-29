@@ -1,0 +1,4 @@
+# One proxy per line. Format: scheme://[user:pass@]host:port
+# Example (replace with real ones — do NOT use these):
+# socks5://user:pass@185.123.45.67:1080
+# http://user:pass@proxy.example.com:8080

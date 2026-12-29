@@ -1,0 +1,18 @@
+# One worker with its own proxy. Run per job with a unique project name:
+#   PROXY_URL=socks5://user:pass@host:port JOB_ID=abc123 \
+#     docker compose -p worker-abc123 -f docker-compose.proxy.yml up -d
+# HTTP(S) only — the proxy env vars cover web/API traffic. Pre-flight
+# check in spawn-worker.sh aborts the job if the egress IP is still the host's.
+services:
+  worker:
+    image: ${WORKER_IMAGE:-nicolaka/netshoot:latest}
+    container_name: worker-${JOB_ID:-test}
+    environment:
+      - http_proxy=${PROXY_URL}
+      - https_proxy=${PROXY_URL}
+      - HTTP_PROXY=${PROXY_URL}
+      - HTTPS_PROXY=${PROXY_URL}
+      - no_proxy=localhost,127.0.0.1
+      - NO_PROXY=localhost,127.0.0.1
+    command: ["sh", "-c", "sleep infinity"]
+    restart: "no"

@@ -1,0 +1,37 @@
+# One Gluetun + one worker. Run per job with a unique project name:
+#   VPN_COUNTRY=NL docker compose -p worker-<id> -f docker-compose.gluetun.yml up -d
+# The worker has NO network of its own — it shares Gluetun's namespace.
+# All its traffic exits via the VPN; Gluetun's firewall blocks it if the tunnel drops.
+# Ports (if the worker needs any) go on gluetun, never on worker.
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3
+    container_name: gluetun-${JOB_ID:-test}
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER:-mullvad}
+      - VPN_TYPE=${VPN_TYPE:-wireguard}
+      - SERVER_COUNTRIES=${VPN_COUNTRY:-NL}
+      - SERVER_CITIES=${VPN_CITY:-}
+      # WireGuard keys / OpenVPN creds come from .env — see .env.example
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY:-}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES:-}
+      - OPENVPN_USER=${OPENVPN_USER:-}
+      - OPENVPN_PASSWORD=${OPENVPN_PASSWORD:-}
+      - TZ=America/New_York
+    volumes:
+      - ./gluetun:/gluetun
+    restart: "no"
+
+  worker:
+    image: ${WORKER_IMAGE:-nicolaka/netshoot:latest}
+    container_name: worker-${JOB_ID:-test}
+    network_mode: "service:gluetun"
+    depends_on:
+      - gluetun
+    # No ports: and no networks: here — Docker rejects both with network_mode: service:
+    command: ["sh", "-c", "sleep infinity"]
+    restart: "no"
